@@ -1,9 +1,9 @@
 ##neds to collect metrics
-import time
 from datetime import datetime
 import psutil
 
 def collect_metrics(upload_speed, download_speed):
+    """Collect current CPU, memory, disk, network, and battery metrics."""
 
     # CPU
     cpu_usage = psutil.cpu_percent(interval=None)
@@ -13,7 +13,7 @@ def collect_metrics(upload_speed, download_speed):
 
     # Disk
     try:
-        disk = psutil.disk_usage("C:")
+        disk = psutil.disk_usage("C:\\")
 
         disk_data = {
             "total_gb": round(disk.total / (1024 ** 3), 2),  

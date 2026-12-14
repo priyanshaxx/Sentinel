@@ -1,6 +1,5 @@
-import json
-import time
-import psutil
+from collector.monitor import start_monitoring
 
-from collector.metrics import collect_metrics
-from collector import monitor
+
+if __name__ == "__main__":
+    start_monitoring()
