@@ -12,7 +12,6 @@ def collect_metrics(upload_speed, download_speed):
     memory = psutil.virtual_memory()
 
     # Disk
-    disk = psutil.disk_usage("C:\\")
     try:
         disk = psutil.disk_usage("C:")
 
