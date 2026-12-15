@@ -1,7 +1,7 @@
 from psutil import net_io_counters
 import psutil
 
-##basic features
+##### PSUTIL basic features
 #1. cpu structure
 logical_cores=psutil.cpu_count()
 physical_cores=psutil.cpu_count(logical=False)

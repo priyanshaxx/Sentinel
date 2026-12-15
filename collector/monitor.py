@@ -3,6 +3,7 @@ import json
 import time
 from pathlib import Path
 import psutil
+from storage.database import insert_metrics
 
 from collector.metrics import collect_metrics
 
@@ -37,10 +38,12 @@ def start_monitoring(interval=2, output_path=DEFAULT_LOG_PATH):
             old_time = new_time
             old_net = new_net
 
-            with open(output_path, "a", encoding="utf-8") as file:
-                file.write(json.dumps(metrics) + "\n")
 
-            print(metrics)
+
+            
+            insert_metrics(metrics)
+
+            
 
     except KeyboardInterrupt:
         print("\nSentinel monitoring stopped.")
