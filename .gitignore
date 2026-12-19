@@ -3,3 +3,7 @@ __pycache__/
 telemetry.jsonl
 data/
 sentinel.db
+frontend/node_modules/
+frontend/dist/
+frontend/.env.local
+frontend/.env.*.local

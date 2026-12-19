@@ -1,16 +1,30 @@
 
+from contextlib import contextmanager
 import sqlite3
 from pathlib import Path
 
 DB_PATH = Path(__file__).resolve().parent.parent / "data" / "sentinel.db"
+DB_TIMEOUT_SECONDS = 10.0
 
 
+@contextmanager
+def _get_connection(row_factory=None):
+    """Yield a SQLite connection with commit/rollback and guaranteed close."""
+    conn = sqlite3.connect(DB_PATH, timeout=DB_TIMEOUT_SECONDS)
+    if row_factory is not None:
+        conn.row_factory = row_factory
+    try:
+        with conn:
+            yield conn
+    finally:
+        conn.close()
 
 
 def init_db():
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
 
-    with sqlite3.connect(DB_PATH) as conn:
+    with _get_connection() as conn:
+        conn.execute("PRAGMA journal_mode=WAL;")
         conn.execute("""
             CREATE TABLE IF NOT EXISTS metrics (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -24,12 +38,12 @@ def init_db():
             )
         """)
 
-        conn.commit()
-
-
 
 def insert_metrics(snapshot):
-    with sqlite3.connect(DB_PATH) as conn:
+    disk = snapshot.get("disk")
+    disk_usage = disk["usage_percent"] if disk is not None else None
+
+    with _get_connection() as conn:
         conn.execute("""
             INSERT INTO metrics (
                 timestamp,
@@ -45,16 +59,15 @@ def insert_metrics(snapshot):
             snapshot["timestamp"],
             snapshot["cpu"]["usage_percent"],
             snapshot["memory"]["usage_percent"],
-            snapshot["disk"]["usage_percent"],
+            disk_usage,
             snapshot["network"]["upload_mb_s"],
             snapshot["network"]["download_mb_s"],
             snapshot["battery"]["percentage"]
         ))
 
-def get_latest_metrics():
-    with sqlite3.connect(DB_PATH) as conn:
-        conn.row_factory = sqlite3.Row
 
+def get_latest_metrics():
+    with _get_connection(row_factory=sqlite3.Row) as conn:
         cursor = conn.execute("""
             SELECT *
             FROM metrics
@@ -66,10 +79,9 @@ def get_latest_metrics():
 
         return dict(row) if row else None
 
-def get_metrics_history(limit=100):
-    with sqlite3.connect(DB_PATH) as conn:
-        conn.row_factory = sqlite3.Row
 
+def get_metrics_history(limit=100):
+    with _get_connection(row_factory=sqlite3.Row) as conn:
         cursor = conn.execute("""
             SELECT *
             FROM metrics
@@ -79,8 +91,9 @@ def get_metrics_history(limit=100):
 
         return [dict(row) for row in cursor.fetchall()]
 
+
 def get_metrics_summary():
-    with sqlite3.connect(DB_PATH) as conn:
+    with _get_connection() as conn:
         cursor = conn.execute("""
             SELECT
                 COUNT(*) AS total_records,
